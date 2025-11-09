@@ -1,0 +1,18 @@
+# Ignore large compiled kernel files
+csc256-MMU/linux-5.4.284/
+csc256-MMU/openwrt-*.img
+csc256-MMU/qemu-install.tar.gz
+csc256-MMU/install/
+csc256-MMU/.git/
+csc256-MMU/floppy/test1
+csc256-MMU/floppy/test2
+csc256-MMU/floppy/test3
+csc256-MMU/floppy/test4
+
+# Keep only source files
+*.o
+*.a
+*.so
+*.bin
+vmlinux*
+bzImage

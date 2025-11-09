@@ -1,0 +1,35 @@
+MP3 Answers
+
+Question 1
+
+I wrote test1 to read the page table entry for main().
+
+Is the page readable? Yes, the page is readable. The present bit is set to 1, which means the page is loaded in physical memory and can be accessed.
+
+Is it writable? No, the page is not writable. The RW bit is 0. This makes sense because main() is part of the code segment, and the OS maps code pages as read-only to prevent accidental modifications to executable instructions.
+
+Question 2
+
+I created a 16KB file and wrote test2 that maps it with mmap using PROT_READ|PROT_WRITE and MAP_SHARED. The program calls readMMU before and after accessing the mapped memory.
+
+Is there anything mapped at that virtual address after the first call to readMMU? No, there is nothing mapped yet. After calling mmap but before accessing the memory, readMMU returned PTE = 0, which means the page is not present.
+
+If so, what permissions does the memory have? Since nothing was mapped (PTE = 0), there are no permissions set at this point. The kernel has created the virtual memory area structure but hasn't allocated any physical page yet.
+
+Are the page table entries different after the second call to readMMU? If so, why are they different? Yes, they are different. After I read the first four bytes from the mapped memory, the second call to readMMU showed a non-zero PTE with the present bit set. This happened because of demand paging. When mmap is called, the kernel doesn't immediately allocate physical memory. It waits until the program actually tries to access the memory, which causes a page fault. The kernel then allocates a physical page and updates the page table entry. This approach saves memory because many mapped regions never get accessed.
+
+Question 3
+
+I created two 4KB files with different contents. fileA.dat is filled with 0xAA bytes and fileB.dat is filled with 0xBB bytes. I mapped both files to different virtual addresses A and B using mmap with read and write permissions. Then I used readMMU to get A's page table entry and extracted the physical address. I used writeMMU to modify B's page table entry to point to the same physical address as A while keeping B's original permission bits.
+
+Report whether you are able to make this work with your system calls. Yes, I was able to make this work. After remapping B to point to A's physical page, I wrote 0x42 to A[0] and then read B[0], which also showed 0x42. This confirms that both virtual addresses were pointing to the same physical page. Any write to one address was immediately visible when reading from the other address. I had to restore B's original PTE before the program exited, otherwise the kernel would crash when trying to clean up the memory mappings.
+
+Question 4
+
+I allocated a 4KB buffer using malloc and filled it with data. I used readMMU to check the page table entry before calling fork. Then I created a child process with fork and had both the parent and child call readMMU to check the same buffer's page table entry.
+
+Do the entries from the parent and child process have the same physical address? Yes, both the parent and child processes have PTEs pointing to the same physical address. They are sharing the same physical page.
+
+What are their page permissions? Before fork, the RW bit was 1, meaning the page was writable. After fork, both the parent and child processes have RW bit = 0, meaning the pages became read-only for both processes.
+
+Why do you think they are configured the way they are? This is the kernel's copy-on-write optimization for fork. Instead of immediately copying all memory pages when fork is called, the kernel marks all shared pages as read-only in both processes. Both processes share the same physical pages to save memory. If either process tries to write to a shared page, it will trigger a page fault and only then will the kernel create a separate copy for that process. This is efficient because most programs call exec right after fork, which would replace all the memory anyway, so copying everything immediately would waste time and memory.
